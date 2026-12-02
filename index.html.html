@@ -1,0 +1,903 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>대기명단</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: app-style single column. Header with language and admin, wait-time banner with table tiles, registration card, then the day's list as one rounded card. */
+:root {
+  --font: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", "Malgun Gothic", sans-serif;
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --head: #F0F1F3;
+  --fg: #16181D;
+  --muted: #667085;
+  --line: #E6E8EC;
+  --accent: #CF3A0A;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #FFEFE8;
+  --free: #0E7A55;
+  --danger: #C62828;
+  --shadow: 0 1px 3px rgba(16, 18, 24, .06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E0F11;
+    --surface: #18191C;
+    --head: #222328;
+    --fg: #F1F2F4;
+    --muted: #9CA3AF;
+    --line: #2B2D32;
+    --accent: #FF7A4D;
+    --accent-fg: #1C0B04;
+    --accent-soft: #2B1A12;
+    --free: #4ADE9E;
+    --danger: #FF7B7B;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E0F11;
+  --surface: #18191C;
+  --head: #222328;
+  --fg: #F1F2F4;
+  --muted: #9CA3AF;
+  --line: #2B2D32;
+  --accent: #FF7A4D;
+  --accent-fg: #1C0B04;
+  --accent-soft: #2B1A12;
+  --free: #4ADE9E;
+  --danger: #FF7B7B;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 15px/1.55 var(--font);
+  padding-block: 24px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+.topright { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.admin { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.admin form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.admin input { width: 10.5rem; min-height: 38px; background: var(--surface); border-color: var(--line); }
+.badge { font-size: .8125rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+
+select {
+  font: inherit; font-size: 16px; color: var(--fg);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0 12px; min-height: 38px; cursor: pointer;
+}
+input {
+  font: inherit;
+  font-size: 16px;
+  color: var(--fg);
+  background: var(--head);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 48px;
+  width: 100%;
+}
+input::placeholder { color: var(--muted); opacity: .85; }
+input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+.btn {
+  font: inherit; font-weight: 700;
+  min-height: 46px; padding: 0 18px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); cursor: pointer; white-space: nowrap; touch-action: manipulation;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.small { min-height: 36px; padding: 0 14px; font-size: .875rem; font-weight: 500; border-radius: 999px; }
+.btn.small.primary { font-weight: 700; }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn:disabled { opacity: .55; cursor: default; }
+
+#reg { display: grid; gap: 14px; }
+.sect { margin: 0; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.01em; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label { font-size: .8125rem; color: var(--muted); font-weight: 500; }
+.fields .btn { min-height: 48px; font-size: 1rem; }
+.regfoot { display: flex; gap: 8px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.regfoot .info { color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.note { margin: 0; color: var(--muted); font-size: .875rem; }
+
+.tables { display: grid; gap: 12px; }
+.tables h2 { margin: 0; font-size: 1.125rem; font-weight: 800; letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.tables h2 #tableStats { color: var(--muted); font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.waitrow { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; background: var(--accent-soft); border-radius: 16px; padding: 14px 16px; }
+.waitrow .lab { width: 100%; color: var(--muted); font-size: .8125rem; font-weight: 500; }
+.waitrow b { font-size: 1.25rem; line-height: 1.35; font-weight: 800; color: var(--accent); letter-spacing: -.01em; }
+.waitrow form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.waitrow input { width: 12rem; min-height: 38px; background: var(--surface); border-color: var(--line); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
+.tile {
+  font: inherit; text-align: left; display: grid; gap: 4px; min-width: 0;
+  padding: 14px 14px 12px; border-radius: 16px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  box-shadow: var(--shadow); touch-action: manipulation;
+}
+.tile .no { font-weight: 800; }
+.tile .seat { font-weight: 400; font-size: .8125rem; color: var(--muted); white-space: nowrap; }
+.tile .st { display: flex; align-items: center; gap: 6px; font-size: .875rem; font-weight: 700; color: var(--muted); }
+.tile .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.tile.free .st { color: var(--free); }
+.tile.busy { background: var(--accent-soft); border-color: var(--accent); }
+.tile.busy .st { color: var(--accent); }
+button.tile { cursor: pointer; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.dates { display: flex; align-items: center; gap: 6px; }
+.dates input { width: auto; min-width: 11rem; min-height: 38px; background: var(--surface); border-color: var(--line); }
+.stats { color: var(--muted); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.stats b { color: var(--fg); font-weight: 800; }
+
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+table { width: 100%; border-collapse: collapse; min-width: 620px; font-variant-numeric: tabular-nums; }
+th {
+  text-align: left; font-size: .75rem; font-weight: 700; color: var(--muted);
+  padding: 14px 16px 10px; white-space: nowrap; border-bottom: 1px solid var(--line);
+}
+td { padding: 14px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td.seq { font-weight: 800; font-size: 1.25rem; color: var(--accent); }
+td.empty { white-space: normal; text-align: center; color: var(--muted); padding: 36px 16px; }
+td.empty strong { display: block; color: var(--fg); font-weight: 700; margin-bottom: 2px; }
+.ask { color: var(--danger); font-size: .875rem; margin-right: 6px; }
+tbody tr.done td:not(.act) { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
+tbody tr.done td::before { text-decoration: none; }
+.donebadge { display: inline-block; margin-left: 8px; color: var(--danger); font-weight: 700; font-size: .875rem; text-decoration: none; }
+
+.status { min-height: 1.4em; margin: 0; font-size: .875rem; color: var(--muted); }
+.status.err { color: var(--danger); }
+.status.ok { color: var(--accent); font-weight: 500; }
+
+/* Tablets and phones: bigger touch targets */
+@media (pointer: coarse) {
+  .btn { min-height: 48px; }
+  .btn.small { min-height: 44px; }
+  .admin input, .waitrow input, select { min-height: 44px; }
+}
+
+/* Phones: each registration becomes a card, so every column stays visible without sideways scrolling */
+@media (max-width: 640px) {
+  body { padding-block: 16px 56px; }
+  .wrap { gap: 16px; }
+  h1 { font-size: 1.5rem; }
+  .topright { width: 100%; flex-wrap: nowrap; }
+  .admin { flex: 1; justify-content: flex-end; flex-wrap: wrap; }
+  .admin form { width: 100%; }
+  .admin input { flex: 1; min-width: 0; width: auto; }
+  .fields { grid-template-columns: 1fr 1fr; }
+  .fields .field:first-child { grid-column: 1 / -1; }
+  .fields .btn { grid-column: 1 / -1; min-height: 52px; }
+  .waitrow form { width: 100%; }
+  .waitrow input { flex: 1; min-width: 0; width: auto; }
+  .dates { width: 100%; }
+  .dates input { flex: 1; min-width: 0; }
+  .tablewrap { overflow: visible; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  table, tbody { display: block; min-width: 0; width: 100%; }
+  thead { display: none; }
+  tbody tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  td { display: grid; gap: 0; padding: 0; border: 0; min-width: 0; white-space: normal; }
+  td::before { content: attr(data-label); font-size: .75rem; color: var(--muted); }
+  td.seq { font-size: 1.5rem; }
+  td.empty { grid-column: 1 / -1; padding: 22px 4px; }
+  td.empty::before, td.act::before { content: none; }
+  td.act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: background-color .12s, color .12s; }
+}
+</style>
+
+<main class="wrap">
+  <div class="top">
+    <h1 data-i18n="title">대기명단</h1>
+    <div class="topright">
+      <select id="lang" aria-label="Language">
+        <option value="ko">한국어</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="zh">中文</option>
+      </select>
+      <div class="admin" id="admin"></div>
+    </div>
+  </div>
+
+  <section class="tables" data-i18n-aria="tablesTitle" aria-label="테이블 이용상황">
+    <h2><span data-i18n="tablesTitle">테이블 이용상황</span> <span id="tableStats"></span></h2>
+    <div class="waitrow">
+      <span class="lab" data-i18n="waitLabel">예상 대기시간</span>
+      <b id="waitText"></b>
+      <form id="waitForm" autocomplete="off" hidden>
+        <input id="waitInput" type="text" maxlength="30" data-i18n-ph="waitPh" placeholder="예: 약 30분" data-i18n-aria="waitLabel" aria-label="예상 대기시간">
+        <button class="btn small primary" type="submit" data-i18n="save">저장</button>
+      </form>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <p class="note" id="tableHint" data-i18n="tableHint" hidden>관리자 모드예요. 테이블을 누르면 이용중과 비어 있음이 바뀌어요.</p>
+  </section>
+
+  <form id="reg" class="panel" autocomplete="off">
+    <h2 class="sect" data-i18n="regTitle">대기 등록</h2>
+    <div class="fields">
+      <div class="field">
+        <label for="phone" data-i18n="phoneLabel">연락처</label>
+        <input id="phone" type="tel" inputmode="tel" maxlength="16" placeholder="010-0000-0000">
+      </div>
+      <div class="field">
+        <label for="size" data-i18n="sizeLabel">인원</label>
+        <input id="size" type="number" inputmode="numeric" min="1" max="99" data-i18n-ph="sizePh" placeholder="명">
+      </div>
+      <div class="field">
+        <label for="visit" data-i18n="visitLabel">예상방문시간</label>
+        <input id="visit" type="time">
+      </div>
+      <button class="btn primary" id="addBtn" type="submit" data-i18n="addBtn">대기 등록</button>
+    </div>
+    <div class="regfoot">
+      <span class="info" id="nowInfo"></span>
+    </div>
+  </form>
+  <p class="note" id="ro" data-i18n="ro" hidden>보기 전용이에요. 대기를 등록하려면 편집 권한이 필요해요.</p>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div class="bar">
+    <div class="dates">
+      <button class="btn small" id="prevBtn" type="button" data-i18n-aria="prevDay" aria-label="전날">‹</button>
+      <input id="dateInput" type="date" data-i18n-aria="dateAria" aria-label="날짜 선택">
+      <button class="btn small" id="nextBtn" type="button" data-i18n-aria="nextDay" aria-label="다음날">›</button>
+      <button class="btn small" id="todayBtn" type="button" data-i18n="today" hidden>오늘</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="thDate">날짜</th>
+          <th data-i18n="thSeq">순번</th>
+          <th data-i18n="thTime" data-i18n-title="thTimeTitle" title="대기를 등록한 시간">시간</th>
+          <th data-i18n="thPhone">연락처</th>
+          <th data-i18n="thSize">인원</th>
+          <th data-i18n="thVisit">예상방문시간</th>
+          <th id="actHead" hidden></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var ADMIN_PW = "1234";
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* Languages: index into every [ko, en, ja, zh] entry below */
+  var LANG_IDX = { ko: 0, en: 1, ja: 2, zh: 3 };
+  var LOCALES = { ko: "ko-KR", en: "en-US", ja: "ja-JP", zh: "zh-CN" };
+  var lang = "ko";
+  try {
+    var saved = localStorage.getItem("wl-lang");
+    if (saved && LANG_IDX[saved] != null) lang = saved;
+  } catch (e) {}
+
+  var D = {
+    title: ["대기명단", "Waitlist", "順番待ちリスト", "排队名单"],
+    admin: ["관리자", "Admin", "管理者", "管理员"],
+    adminMode: ["관리자 모드", "Admin mode", "管理者モード", "管理员模式"],
+    lock: ["잠금", "Lock", "ロック", "锁定"],
+    pwPh: ["관리자 비밀번호", "Admin password", "管理者パスワード", "管理员密码"],
+    ok: ["확인", "OK", "確認", "确认"],
+    cancel: ["취소", "Cancel", "キャンセル", "取消"],
+    pwWrong: ["비밀번호가 맞지 않아요.", "Incorrect password.", "パスワードが違います。", "密码不正确。"],
+    tablesTitle: ["테이블 이용상황", "Table status", "テーブル利用状況", "桌位使用情况"],
+    tableStats: ["이용중 {b} · 비어 있음 {f}", "In use {b} · Available {f}", "利用中 {b} · 空き {f}", "使用中 {b} · 空闲 {f}"],
+    tableHint: [
+      "관리자 모드예요. 테이블을 누르면 이용중과 비어 있음이 바뀌어요.",
+      "Admin mode. Tap a table to switch between in use and available.",
+      "管理者モードです。テーブルをタップすると利用中と空きが切り替わります。",
+      "管理员模式。点击桌位可切换使用中与空闲。"
+    ],
+    tableName: ["테이블 {n}", "Table {n}", "テーブル{n}", "{n}号桌"],
+    seats: ["({n}인석)", "({n} seats)", "（{n}名席）", "（{n}人桌）"],
+    inUse: ["이용중", "In use", "利用中", "使用中"],
+    free: ["비어 있음", "Available", "空き", "空闲"],
+    checking: ["확인 중", "Checking…", "確認中", "确认中"],
+    offline: ["연결 안 됨", "Not connected", "未接続", "未连接"],
+    tileToFree: ["눌러서 비어 있음으로 바꾸기", "Tap to mark as available", "タップして空きにする", "点击标记为空闲"],
+    tileToBusy: ["눌러서 이용중으로 등록", "Tap to mark as in use", "タップして利用中にする", "点击标记为使用中"],
+    waitLabel: ["예상 대기시간", "Estimated wait", "予想待ち時間", "预计等待时间"],
+    waitNone: [
+      "현재 대기가 없습니다. 편하게 방문해주세요",
+      "No wait right now. Feel free to visit!",
+      "現在待ちはありません。お気軽にお越しください",
+      "目前无需等待，欢迎随时光临"
+    ],
+    waitPh: ["예: 약 30분", "e.g. About 30 min", "例：約30分", "例如：约30分钟"],
+    save: ["저장", "Save", "保存", "保存"],
+    waitSaved: ["예상 대기시간을 저장했어요.", "Estimated wait saved.", "予想待ち時間を保存しました。", "已保存预计等待时间。"],
+    regTitle: ["대기 등록", "Join the waitlist", "順番待ち登録", "排队登记"],
+    phoneLabel: ["연락처", "Phone", "連絡先", "联系电话"],
+    sizeLabel: ["인원", "Party size", "人数", "人数"],
+    sizePh: ["명", "people", "名", "人"],
+    visitLabel: ["예상방문시간", "Expected arrival", "来店予定時刻", "预计到店时间"],
+    addBtn: ["대기 등록", "Register", "登録する", "登记"],
+    nowInfo: [
+      "등록 시간 {t} · {d} · 순번은 오늘 등록 순서대로 자동으로 붙어요",
+      "Registered at {t} · {d} · Numbers are assigned automatically in today's order",
+      "登録時刻 {t} · {d} · 番号は本日の登録順に自動で付きます",
+      "登记时间 {t} · {d} · 序号按今日登记顺序自动生成"
+    ],
+    ro: [
+      "보기 전용이에요. 대기를 등록하려면 편집 권한이 필요해요.",
+      "View only. You need edit access to register.",
+      "閲覧専用です。登録するには編集権限が必要です。",
+      "仅供查看。登记需要编辑权限。"
+    ],
+    prevDay: ["전날", "Previous day", "前日", "前一天"],
+    nextDay: ["다음날", "Next day", "翌日", "后一天"],
+    dateAria: ["날짜 선택", "Choose date", "日付を選択", "选择日期"],
+    today: ["오늘", "Today", "今日", "今天"],
+    thDate: ["날짜", "Date", "日付", "日期"],
+    thSeq: ["순번", "No.", "番号", "序号"],
+    thTime: ["시간", "Time", "時刻", "时间"],
+    thTimeTitle: ["대기를 등록한 시간", "Time registered", "登録した時刻", "登记时间"],
+    thPhone: ["연락처", "Phone", "連絡先", "联系电话"],
+    thSize: ["인원", "Party", "人数", "人数"],
+    thVisit: ["예상방문시간", "Expected arrival", "来店予定", "预计到店"],
+    teamN: ["{n}팀", "{n} parties", "{n}組", "{n}组"],
+    peopleN: ["{n}명", "{n} people", "{n}名", "{n}人"],
+    statLine: ["대기 {w} · 총 {p}", "Waiting {w} · Total {p}", "待ち {w} · 合計 {p}", "等待 {w} · 共 {p}"],
+    statDone: [" · 이용완료 {d}", " · Done {d}", " · 利用完了 {d}", " · 已用完 {d}"],
+    loadingTitle: ["대기명단을 불러오는 중이에요", "Loading the waitlist…", "順番待ちリストを読み込み中です", "正在加载排队名单"],
+    loadingBody: [
+      "등록하면 이 표에 순번과 함께 바로 나타나요.",
+      "Registrations appear here right away with their number.",
+      "登録するとすぐに番号付きで表示されます。",
+      "登记后会立即连同序号显示在这里。"
+    ],
+    emptyTitle: ["{d}에 등록된 대기가 없어요", "No one is registered for {d}", "{d}の登録はありません", "{d}没有排队登记"],
+    emptyBodyEdit: [
+      "위에서 연락처, 인원, 예상방문시간을 입력해 첫 대기를 등록해 보세요.",
+      "Enter phone, party size, and arrival time above to add the first entry.",
+      "上のフォームに連絡先・人数・来店予定時刻を入力して最初の登録をしてください。",
+      "请在上方填写联系电话、人数和预计到店时间，登记第一位。"
+    ],
+    emptyBodyRO: [
+      "등록되면 여기에 바로 나타나요.",
+      "Entries will appear here once registered.",
+      "登録されるとここに表示されます。",
+      "登记后将显示在这里。"
+    ],
+    done: ["이용완료", "Done", "利用完了", "已用完"],
+    markDone: ["이용완료", "Mark done", "利用完了", "标记完成"],
+    undoDone: ["완료 취소", "Undo", "取り消し", "撤销完成"],
+    del: ["삭제", "Delete", "削除", "删除"],
+    delAsk: ["삭제할까요?", "Delete this entry?", "削除しますか？", "确定删除吗？"],
+    phoneErr: [
+      "연락처를 확인해 주세요. 숫자 9~11자리로 입력해 주세요.",
+      "Please check the phone number (9–11 digits).",
+      "連絡先を確認してください（9〜11桁の数字）。",
+      "请检查联系电话（9至11位数字）。"
+    ],
+    sizeErr: [
+      "인원은 1명에서 99명 사이로 입력해 주세요.",
+      "Party size must be between 1 and 99.",
+      "人数は1〜99名で入力してください。",
+      "人数请填写1至99。"
+    ],
+    visitErr: [
+      "예상방문시간을 선택해 주세요.",
+      "Please choose your expected arrival time.",
+      "来店予定時刻を選択してください。",
+      "请选择预计到店时间。"
+    ],
+    connecting: [
+      "저장소에 연결하는 중이에요. 잠시 뒤 다시 눌러 주세요.",
+      "Connecting… please try again in a moment.",
+      "接続中です。しばらくしてからもう一度押してください。",
+      "正在连接，请稍后再试。"
+    ],
+    registered: ["순번 {n}번으로 등록했어요.", "Registered as number {n}.", "{n}番で登録しました。", "已登记，序号 {n}。"],
+    busyErr: [
+      "지금 등록이 몰려 있어요. 잠시 후 다시 눌러 주세요.",
+      "Registrations are busy right now. Please try again shortly.",
+      "現在登録が混み合っています。しばらくしてからお試しください。",
+      "目前登记较多，请稍后再试。"
+    ],
+    failQuota: [
+      "저장 공간이 가득 찼어요. 지난 날짜의 명단을 정리한 뒤 다시 시도해 주세요.",
+      "Storage is full. Clear older lists and try again.",
+      "保存容量がいっぱいです。過去の日付のリストを整理してからお試しください。",
+      "存储空间已满，请清理往日名单后重试。"
+    ],
+    failInvalid: [
+      "이 화면에서는 명단을 바꿀 수 없어요. 편집 권한이 있는지 확인해 주세요.",
+      "You can't change the list here. Check that you have edit access.",
+      "この画面ではリストを変更できません。編集権限をご確認ください。",
+      "当前无法修改名单，请确认您有编辑权限。"
+    ],
+    failRate: [
+      "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
+      "Too many requests. Please try again shortly.",
+      "リクエストが多すぎます。しばらくしてからお試しください。",
+      "请求过多，请稍后再试。"
+    ],
+    failGeneric: [
+      "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "Couldn't save. Please try again shortly.",
+      "保存できませんでした。しばらくしてからお試しください。",
+      "保存失败，请稍后再试。"
+    ],
+    slow: [
+      "아직 저장소에서 답이 없어요. 연결되면 명단이 자동으로 나타나요.",
+      "No response yet. The list will appear once connected.",
+      "まだ応答がありません。接続されるとリストが自動で表示されます。",
+      "暂无响应，连接后名单会自动显示。"
+    ],
+    loadFail: [
+      "명단을 불러오지 못했어요. 페이지를 새로 열어 주세요.",
+      "Couldn't load the list. Please reopen the page.",
+      "リストを読み込めませんでした。ページを開き直してください。",
+      "无法加载名单，请重新打开页面。"
+    ],
+    tableLoadFail: [
+      "테이블 상황을 불러오지 못했어요. 페이지를 새로 열어 주세요.",
+      "Couldn't load table status. Please reopen the page.",
+      "テーブル状況を読み込めませんでした。ページを開き直してください。",
+      "无法加载桌位情况，请重新打开页面。"
+    ],
+    noStore: [
+      "대기명단을 저장하는 기능을 쓸 수 없는 화면이에요. 로그인한 상태로 Claude에서 열어 주세요.",
+      "Saving isn't available in this view. Open it in Claude while signed in.",
+      "この画面では保存機能を使えません。ログインした状態でClaudeから開いてください。",
+      "当前画面无法使用保存功能，请登录后在 Claude 中打开。"
+    ]
+  };
+
+  function t(key, vars) {
+    var row = D[key];
+    var s = row ? row[LANG_IDX[lang]] : key;
+    if (s == null) s = row ? row[0] : key;
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (_, k) { return vars[k] != null ? vars[k] : ""; });
+    return s;
+  }
+
+  /* Admin-typed wait text is Korean; common patterns (약 30분, 1시간 30분, 10분 이내) follow the chosen language */
+  var WAIT_UNITS = {
+    en: { about: "About ", hr: " hr", min: " min", within: " or less", over: " or more" },
+    ja: { about: "約", hr: "時間", min: "分", within: "以内", over: "以上" },
+    zh: { about: "约", hr: "小时", min: "分钟", within: "以内", over: "以上" }
+  };
+  function trWait(txt) {
+    var u = WAIT_UNITS[lang];
+    if (!u) return txt;
+    return txt
+      .replace(/약\s*/g, u.about)
+      .replace(/(\d+)\s*시간/g, "$1" + u.hr)
+      .replace(/(\d+)\s*분/g, "$1" + u.min)
+      .replace(/\s*이내/g, u.within)
+      .replace(/\s*이상/g, u.over)
+      .replace(/\s*(정도|쯤)/g, "");
+  }
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dateStr(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function parseDate(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function shiftDate(s, n) { var d = parseDate(s); d.setDate(d.getDate() + n); return dateStr(d); }
+  function dayLabel(s) {
+    return new Intl.DateTimeFormat(LOCALES[lang], { month: "long", day: "numeric", weekday: "short" }).format(parseDate(s));
+  }
+  function hm(ts) { var d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function phoneFmt(d) {
+    if (d.indexOf("02") === 0) {
+      if (d.length === 10) return d.slice(0, 2) + "-" + d.slice(2, 6) + "-" + d.slice(6);
+      if (d.length === 9) return d.slice(0, 2) + "-" + d.slice(2, 5) + "-" + d.slice(5);
+    }
+    if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+    if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+    return d;
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function boldTpl(parent, tpl, vals) {
+    tpl.split(/(\{\w+\})/).forEach(function (p) {
+      var m = /^\{(\w+)\}$/.exec(p);
+      if (m) parent.appendChild(el("b", null, vals[m[1]]));
+      else if (p) parent.appendChild(document.createTextNode(p));
+    });
+  }
+
+  function applyStatic() {
+    document.documentElement.lang = lang;
+    var i, n;
+    n = document.querySelectorAll("[data-i18n]");
+    for (i = 0; i < n.length; i++) n[i].textContent = t(n[i].getAttribute("data-i18n"));
+    n = document.querySelectorAll("[data-i18n-ph]");
+    for (i = 0; i < n.length; i++) n[i].placeholder = t(n[i].getAttribute("data-i18n-ph"));
+    n = document.querySelectorAll("[data-i18n-aria]");
+    for (i = 0; i < n.length; i++) n[i].setAttribute("aria-label", t(n[i].getAttribute("data-i18n-aria")));
+    n = document.querySelectorAll("[data-i18n-title]");
+    for (i = 0; i < n.length; i++) n[i].setAttribute("title", t(n[i].getAttribute("data-i18n-title")));
+    $("lang").value = lang;
+  }
+
+  var db = null, readOnly = false, loaded = false;
+  var items = [], selectedDate = todayStr(), unsub = null, loadTimer = null;
+  var admin = false, askingPw = false, confirmId = null;
+  var busyAdd = false, busy = {}, statusKind = "";
+  var TABLE_SEATS = [2, 2, 2, 4, 4, 6];
+  var TABLE_COUNT = TABLE_SEATS.length, tableState = {}, tablesLoaded = false, offline = false;
+  var waitText = "", waitLoaded = false;
+
+  function cell(label, cls, text) {
+    var td = el("td", cls, text);
+    td.setAttribute("data-label", label);
+    return td;
+  }
+
+  function setStatus(msg, kind) {
+    statusKind = msg ? (kind || "") : "";
+    var s = $("status");
+    s.textContent = msg || "";
+    s.className = "status" + (kind ? " " + kind : "");
+  }
+  function failText(e) {
+    var c = e && e.code;
+    if (c === "quota_exceeded") return t("failQuota");
+    if (c === "invalid_argument") return t("failInvalid");
+    if (c === "resource_exhausted") return t("failRate");
+    return t("failGeneric");
+  }
+  function fail(e) {
+    if (e && e.code === "invalid_argument") { readOnly = true; applyMode(); }
+    setStatus(failText(e), "err");
+  }
+  function applyMode() {
+    $("reg").hidden = readOnly || !db;
+    $("ro").hidden = !(readOnly && db);
+  }
+
+  function renderTiles() {
+    var box = $("tiles");
+    box.textContent = "";
+    var busyN = 0;
+    $("tableHint").hidden = !admin;
+    for (var i = 1; i <= TABLE_COUNT; i++) {
+      (function (n) {
+        var on = !!tableState["t" + n];
+        if (on) busyN++;
+        var tile = admin ? el("button", "tile " + (on ? "busy" : "free")) : el("div", "tile " + (on ? "busy" : "free"));
+        if (admin) {
+          tile.type = "button";
+          tile.title = on ? t("tileToFree") : t("tileToBusy");
+          tile.onclick = function () { setTable(n, !on); };
+        }
+        var no = el("span", "no", t("tableName", { n: n }));
+        no.appendChild(el("span", "seat", " " + t("seats", { n: TABLE_SEATS[n - 1] })));
+        tile.appendChild(no);
+        tile.appendChild(el("span", "st", offline ? t("offline") : (tablesLoaded ? (on ? t("inUse") : t("free")) : t("checking"))));
+        box.appendChild(tile);
+      })(i);
+    }
+    $("tableStats").textContent = tablesLoaded ? t("tableStats", { b: busyN, f: TABLE_COUNT - busyN }) : "";
+    renderWait();
+  }
+
+  function renderWait() {
+    $("waitText").textContent = offline ? t("offline") : (waitLoaded ? (waitText ? trWait(waitText) : t("waitNone")) : t("checking"));
+    $("waitForm").hidden = !admin;
+    var inp = $("waitInput");
+    if (admin && document.activeElement !== inp) inp.value = waitText;
+  }
+  async function saveWait() {
+    if (!admin || !db || busy.wait) return;
+    var text = $("waitInput").value.trim();
+    busy.wait = true;
+    try {
+      if (text) await db.doc("settings/wait").set({ text: text, updatedAt: Date.now() });
+      else await db.doc("settings/wait").delete();
+      setStatus(t("waitSaved"), "ok");
+    } catch (e) { fail(e); }
+    delete busy.wait;
+  }
+
+  async function toggleDone(m) {
+    var key = "wl" + m.id;
+    if (!admin || !db || busy[key]) return;
+    busy[key] = true;
+    try {
+      await db.doc("waitlist/" + m.id).update({ done: !m.done, doneAt: m.done ? null : Date.now() });
+      setStatus("");
+    } catch (e) { fail(e); }
+    delete busy[key];
+  }
+
+  async function setTable(n, on) {
+    var key = "tables/t" + n;
+    if (!admin || !db || busy[key]) return;
+    busy[key] = true;
+    try {
+      if (on) await db.doc(key).set({ status: "busy", updatedAt: Date.now() });
+      else await db.doc(key).delete();
+      setStatus("");
+    } catch (e) { fail(e); }
+    delete busy[key];
+  }
+
+  function renderAdmin() {
+    var box = $("admin");
+    box.textContent = "";
+    if (admin) {
+      box.appendChild(el("span", "badge", t("adminMode")));
+      var lock = el("button", "btn small", t("lock")); lock.type = "button";
+      lock.onclick = function () { admin = false; confirmId = null; renderAdmin(); render(); };
+      box.appendChild(lock);
+    } else if (askingPw) {
+      var f = el("form");
+      var pw = el("input"); pw.type = "password"; pw.id = "adminPw"; pw.placeholder = t("pwPh");
+      pw.setAttribute("aria-label", t("pwPh")); pw.autocomplete = "off";
+      var ok = el("button", "btn small primary", t("ok")); ok.type = "submit";
+      var cancel = el("button", "btn small", t("cancel")); cancel.type = "button";
+      cancel.onclick = function () { askingPw = false; renderAdmin(); };
+      f.appendChild(pw); f.appendChild(ok); f.appendChild(cancel);
+      f.onsubmit = function (ev) {
+        ev.preventDefault();
+        if (pw.value === ADMIN_PW) { admin = true; askingPw = false; setStatus(""); renderAdmin(); render(); }
+        else { setStatus(t("pwWrong"), "err"); pw.value = ""; pw.focus(); }
+      };
+      box.appendChild(f);
+      pw.focus();
+    } else {
+      var open = el("button", "btn small", t("admin")); open.type = "button";
+      open.onclick = function () { askingPw = true; renderAdmin(); };
+      box.appendChild(open);
+    }
+  }
+
+  function render() {
+    renderTiles();
+    var dIn = $("dateInput");
+    if (dIn.value !== selectedDate) dIn.value = selectedDate;
+    $("todayBtn").hidden = selectedDate === todayStr();
+    $("actHead").hidden = !admin;
+
+    var rows = items.slice().sort(function (a, b) {
+      return (a.seq || 0) - (b.seq || 0) || (a.createdAt || 0) - (b.createdAt || 0);
+    });
+    var people = 0, waiting = 0, doneN = 0;
+    rows.forEach(function (m) {
+      if (m.done) doneN++;
+      else { waiting++; people += m.size || 0; }
+    });
+    var st = $("stats");
+    st.textContent = "";
+    if (loaded) {
+      boldTpl(st, t("statLine"), { w: t("teamN", { n: waiting }), p: t("peopleN", { n: people }) });
+      if (doneN) st.appendChild(document.createTextNode(t("statDone", { d: t("teamN", { n: doneN }) })));
+    }
+
+    var tb = $("rows");
+    tb.textContent = "";
+    var span = admin ? 7 : 6;
+    if (!loaded || !rows.length) {
+      var tr0 = el("tr"); var td0 = el("td", "empty"); td0.colSpan = span;
+      if (!loaded) {
+        td0.appendChild(el("strong", null, t("loadingTitle")));
+        td0.appendChild(document.createTextNode(t("loadingBody")));
+      } else {
+        td0.appendChild(el("strong", null, t("emptyTitle", { d: dayLabel(selectedDate) })));
+        td0.appendChild(document.createTextNode(readOnly ? t("emptyBodyRO") : t("emptyBodyEdit")));
+      }
+      tr0.appendChild(td0); tb.appendChild(tr0);
+      return;
+    }
+    rows.forEach(function (m) {
+      var tr = el("tr", m.done ? "done" : "");
+      tr.appendChild(cell(t("thDate"), null, dayLabel(m.date || selectedDate)));
+      tr.appendChild(cell(t("thSeq"), "seq", String(m.seq)));
+      tr.appendChild(cell(t("thTime"), null, hm(m.createdAt)));
+      tr.appendChild(cell(t("thPhone"), null, phoneFmt(String(m.phone || ""))));
+      tr.appendChild(cell(t("thSize"), null, t("peopleN", { n: m.size || 0 })));
+      var vc = cell(t("thVisit"), null, null);
+      var vw = el("span", "vwrap", m.visitTime || "");
+      if (m.done) vw.appendChild(el("span", "donebadge", t("done")));
+      vc.appendChild(vw);
+      tr.appendChild(vc);
+      if (admin) {
+        var td = el("td", "act");
+        if (confirmId === m.id) {
+          td.appendChild(el("span", "ask", t("delAsk")));
+          var yes = el("button", "btn small danger", t("del")); yes.type = "button";
+          yes.onclick = function () { removeItem(m); };
+          var no = el("button", "btn small", t("cancel")); no.type = "button";
+          no.style.marginLeft = "6px";
+          no.onclick = function () { confirmId = null; render(); };
+          td.appendChild(yes); td.appendChild(no);
+        } else {
+          var del = el("button", "btn small", t("del")); del.type = "button";
+          del.onclick = function () { confirmId = m.id; render(); };
+          var dn = el("button", "btn small", m.done ? t("undoDone") : t("markDone")); dn.type = "button";
+          dn.style.marginRight = "6px";
+          dn.onclick = function () { toggleDone(m); };
+          td.appendChild(dn);
+          td.appendChild(del);
+        }
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    });
+  }
+
+  function subscribe() {
+    if (unsub) { unsub(); unsub = null; }
+    clearTimeout(loadTimer);
+    loaded = false; items = []; confirmId = null;
+    render();
+    if (!db) return;
+    loadTimer = setTimeout(function () {
+      if (!loaded) setStatus(t("slow"), "wait");
+    }, 10000);
+    unsub = db.collection("waitlist").where("date", "==", selectedDate).onSnapshot(function (snap) {
+      loaded = true;
+      clearTimeout(loadTimer);
+      if (statusKind === "wait" && !snap.metadata.fromCache) setStatus("");
+      items = snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
+      render();
+    }, function () {
+      clearTimeout(loadTimer);
+      setStatus(t("loadFail"), "err");
+    });
+  }
+
+  async function nextSeq(date) {
+    var ref = db.doc("counters/" + date);
+    for (var i = 0; i < 8; i++) {
+      var holder = "h" + Math.random().toString(36).slice(2) + Date.now();
+      var r = await ref.acquire({ holder: holder, ttlMs: 2000 });
+      if (r.acquired) {
+        var s = await ref.get();
+        var cur = s.exists ? s.data() : null;
+        var n = ((cur && typeof cur.n === "number") ? cur.n : 0) + 1;
+        await ref.set({ n: n });
+        return n;
+      }
+      await sleep(350 + Math.random() * 350);
+    }
+    throw { code: "busy" };
+  }
+
+  async function register() {
+    if (busyAdd) return;
+    if (!db) { setStatus(t("connecting")); return; }
+    var digits = $("phone").value.replace(/\D/g, "");
+    var size = parseInt($("size").value, 10);
+    var visit = $("visit").value;
+    if (digits.length < 9 || digits.length > 11) { setStatus(t("phoneErr"), "err"); $("phone").focus(); return; }
+    if (!(size >= 1 && size <= 99)) { setStatus(t("sizeErr"), "err"); $("size").focus(); return; }
+    if (!visit) { setStatus(t("visitErr"), "err"); $("visit").focus(); return; }
+    busyAdd = true; $("addBtn").disabled = true;
+    var now = Date.now();
+    var date = dateStr(new Date(now));
+    try {
+      var seq = await nextSeq(date);
+      await db.collection("waitlist").add({ date: date, seq: seq, createdAt: now, phone: digits, size: size, visitTime: visit });
+      $("phone").value = ""; $("size").value = ""; $("visit").value = "";
+      setStatus(t("registered", { n: seq }), "ok");
+      if (selectedDate !== date) { selectedDate = date; subscribe(); }
+      $("phone").focus();
+    } catch (e) {
+      if (e && e.code === "busy") setStatus(t("busyErr"), "err");
+      else fail(e);
+    }
+    busyAdd = false; $("addBtn").disabled = false;
+  }
+
+  async function removeItem(m) {
+    if (!admin || busy[m.id]) return;
+    busy[m.id] = true;
+    try { await db.doc("waitlist/" + m.id).delete(); confirmId = null; setStatus(""); render(); }
+    catch (e) { fail(e); }
+    delete busy[m.id];
+  }
+
+  function tickNow() {
+    var n = Date.now();
+    $("nowInfo").textContent = t("nowInfo", { t: hm(n), d: dayLabel(dateStr(new Date(n))) });
+  }
+
+  $("reg").addEventListener("submit", function (ev) { ev.preventDefault(); register(); });
+  $("waitForm").addEventListener("submit", function (ev) { ev.preventDefault(); saveWait(); });
+  $("dateInput").addEventListener("change", function (ev) {
+    selectedDate = ev.target.value || todayStr();
+    subscribe();
+  });
+  $("prevBtn").addEventListener("click", function () { selectedDate = shiftDate(selectedDate, -1); subscribe(); });
+  $("nextBtn").addEventListener("click", function () { selectedDate = shiftDate(selectedDate, 1); subscribe(); });
+  $("todayBtn").addEventListener("click", function () { selectedDate = todayStr(); subscribe(); });
+  $("lang").addEventListener("change", function (ev) {
+    lang = LANG_IDX[ev.target.value] != null ? ev.target.value : "ko";
+    try { localStorage.setItem("wl-lang", lang); } catch (e) {}
+    setStatus("");
+    applyStatic();
+    tickNow();
+    renderAdmin();
+    render();
+  });
+
+  async function init() {
+    applyStatic();
+    tickNow();
+    setInterval(tickNow, 20000);
+    renderAdmin();
+    render();
+    var c = window.claude;
+    if (!c || !c.use) { noStore(); return; }
+    var user = null;
+    try { user = await c.use("user"); } catch (e) { user = null; }
+    try { db = await c.use("db"); } catch (e) { db = null; }
+    if (!db) { noStore(); return; }
+    if (user) { try { if ((await user.can("data.write")) === false) readOnly = true; } catch (e) {} }
+    applyMode();
+    subscribe();
+    db.collection("tables").onSnapshot(function (snap) {
+      var next = {};
+      snap.docs.forEach(function (d) {
+        var o = d.data() || {};
+        if (o.status === "busy") next[d.id] = true;
+      });
+      tableState = next;
+      tablesLoaded = true;
+      renderTiles();
+    }, function () {
+      setStatus(t("tableLoadFail"), "err");
+    });
+    db.doc("settings/wait").onSnapshot(function (snap) {
+      var o = snap.exists ? snap.data() : null;
+      waitText = (o && typeof o.text === "string") ? o.text : "";
+      waitLoaded = true;
+      renderWait();
+    }, function () {});
+  }
+  function noStore() {
+    readOnly = true;
+    $("reg").hidden = true;
+    offline = true;
+    setStatus(t("noStore"), "err");
+    loaded = true;
+    render();
+  }
+  init();
+})();
+</script>
+
+</body></html>
